@@ -6,4 +6,4 @@ The project is inspired by Anki's Image Occlusion note type, adapting its concep
 
 The implementation is built entirely with HTML and JavaScript, with no external dependencies. Everything runs inside the note type itself, making it lightweight, portable, and easy to customize.
 
-Note: At the moment, editing is supported only in AnkiDroid. Full editing support for the desktop version of Anki is still a work in progress.
+
