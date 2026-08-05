@@ -13,10 +13,17 @@
     const script1 = document.getElementById("script1");
     const script2 = document.getElementById("script2");
     if (script1 && !script2) {
-      const novoScript = document.createElement("script");
-      novoScript.id = "script2";
-      novoScript.textContent = script1.textContent;
-      document.body.appendChild(novoScript);
+      const newScript = document.createElement("script");
+      newScript.id = "script2";
+      newScript.textContent = script1.textContent;
+      document.body.appendChild(newScript);
+    }
+  }
+  
+  function moveScript() {
+    const script1 = document.getElementById("script1");
+    if (script1) {
+    document.body.appendChild(script1);
     }
   }
   </script>
