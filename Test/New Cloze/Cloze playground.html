@@ -13,8 +13,8 @@
   <div id="o"contentEditable="true"></div>
   <div id="d">text</div>
 <script>
-let varCard = 1;
-let varCardMax = 1;
+//removi o varCard do window, não é necessário
+window.varCardMax = 1;
 
 function See() {
   const origem = document.getElementById("o");
@@ -26,14 +26,15 @@ function See() {
 function Cloze(type) {
   const sel = window.getSelection();
   if (!sel.rangeCount) return;
-  if (!varCard) {
+  if (!varCardMax) {
+    let varCard = 1;
     const clozeEls = document.getElementsByClassName("cloze");
+    const clozeInactiveEls = document.getElementsByClassName("cloze-inactive");
     if (clozeEls.length) {
       const value = Number(clozeEls[0].dataset.ordinal);
       varCard = value;
       varCardMax = value;
     }
-    const clozeInactiveEls = document.getElementsByClassName("cloze-inactive");
     for (let i = 0; i < clozeInactiveEls.length; i++) {
       const val = Number(clozeInactiveEls[i].dataset.ordinal);
       if (val > varCardMax) {
