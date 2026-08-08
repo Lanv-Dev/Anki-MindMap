@@ -95,17 +95,17 @@
 
 <body>
     <div id="m">
-        <button class="b1" onclick="Cloze('new')" style="left: 0px;">[.+]</button>
-        <button class="b1" onclick="Cloze()" style="left: 38px;">[...]</button>
-        <button class="b1" onclick="Move(varF)" style="left: 76px;">⬆</button>
-        <button class="b1" onclick="Move(varF, 'down')" style="left: 114px;">⬇</button>
-        <button class="b1" onclick="Move(varLF, 'move', varF)" style="left: 152px;">M</button>
-        <button class="b1" onclick="InputMarkDown(varF)" style="left: 190px;">#</button>
-        <button class="b1" onclick="Add(varF, 'below')" style="right: 38px; border-left: 1px solid gray;">➣</button>
-        <button class="b1" onclick="Add(varF)" style="right: 0;">➤</button>
+        <button class="b1" onclick="cloze('new')" style="left: 0px;">[.+]</button>
+        <button class="b1" onclick="cloze()" style="left: 38px;">[...]</button>
+        <button class="b1" onclick="move(varF)" style="left: 76px;">⬆</button>
+        <button class="b1" onclick="move(varF, 'down')" style="left: 114px;">⬇</button>
+        <button class="b1" onclick="move(varLF, 'move', varF)" style="left: 152px;">M</button>
+        <button class="b1" onclick="inputMarkDown(varF)" style="left: 190px;">#</button>
+        <button class="b1" onclick="add(varF, 'below')" style="right: 38px; border-left: 1px solid gray;">➣</button>
+        <button class="b1" onclick="add(varF)" style="right: 0;">➤</button>
     </div>
-<button class="b" id="save" onclick="OutputFront()" style="position: absolute; z-index: 2; top: 2px; right: 2px;">save</button>
-<div id="front" style="display:none;">
+<button class="b" id="save" onclick="outputText()" style="position: absolute; z-index: 2; top: 2px; right: 2px;">save</button>
+<div id="text" style="display:none;">
 Neuro@%Gastro@%Diagnóstico@1%Síndrome@1%Tônus@3%Trofismo@3%Extrapiramidal@4%Neurônio Motor@4%Motora@4%1
 </div>
 <div id="s">
@@ -156,7 +156,7 @@ window.updateElement = function() {
     eleB = document.getElementById("save");
 }
 
-window.Background = function() {
+window.background = function() {
     let node = eleS.parentElement;
     let color = null;
     while (node) {
@@ -173,12 +173,12 @@ window.Background = function() {
     document.body.prepend(el);
 }
 
-window.InputFront = function() {
+window.inputText = function() {
     
     mapF.clear();
     mapC.clear();
     varN = 0;
-    const rawText = document.getElementById("front").innerHTML.trim().replace(/<br>/g, "\n");
+    const rawText = document.getElementById("text").innerHTML.trim().replace(/<br>/g, "\n");
     const parts = rawText.split(/(?<=@(?:\d+)?%)/);
     if (parts.length > 1) {
         varB = Number(parts.pop());
@@ -209,7 +209,7 @@ window.InputFront = function() {
     }
 }
 
-window.Render = function() {
+window.render = function() {
     
     mapH.clear();
     mapW.clear();
@@ -518,7 +518,7 @@ window.updateTransform = function() {
     eleC.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
 }
 
-window.Align = function() {
+window.align = function() {
     const clozeEls = document.getElementsByClassName("cloze");
     const vW = globalThis.innerWidth;
     const vH = globalThis.innerHeight;
@@ -546,7 +546,7 @@ window.Align = function() {
     }
 }
 
-window.Add = function(id, type = "child") {
+window.add = function(id, type = "child") {
   if (!mapF.has(id)) return;
   const div = document.createElement("div");
   varN++;
@@ -576,12 +576,12 @@ window.Add = function(id, type = "child") {
       }
   }
   eleC.appendChild(div);
-  Render();
+  render();
   div.focus();
   window.getSelection().selectAllChildren(div);
 }
 
-window.Delete = function(id, type = "all") {
+window.erase = function(id, type = "all") {
     const parentId = mapF.get(id);
     const siblings = mapC.get(parentId);
     const idx = siblings.indexOf(id);
@@ -610,10 +610,10 @@ window.Delete = function(id, type = "all") {
         mapF.delete(id);
         mapC.delete(id);
     }
-    Render();
+    render();
 }
 
-window.Move = function(id1, type = "up", id2) {
+window.move = function(id1, type = "up", id2) {
     if (!mapF.has(id1)) return;
     const f = mapF.get(id1);
     const b = mapC.get(f); //brothers
@@ -644,11 +644,11 @@ window.Move = function(id1, type = "up", id2) {
             b.splice(i + 1, 0, id1);
         }
     }
-    Render();
+    render();
     document.getElementById("n" + id1).focus();
 }
 
-window.Cloze = function(type) {
+window.cloze = function(type) {
     const sel = window.getSelection();
     if (!sel.rangeCount) return;
     if (!varCard) {
@@ -746,7 +746,7 @@ window.Cloze = function(type) {
     }
 }
 
-window.InputMarkDown = function(id) {
+window.inputMarkDown = function(id) {
   if (!mapF.has(id)) return;
   const parts = document.getElementById("n" + id).innerText.trim().split("\n");
   const mapLI = new Map(); //Level id
@@ -770,11 +770,11 @@ window.InputMarkDown = function(id) {
     mapC.set(varN, []);
     eleC.appendChild(div);
   }
-  Delete(id, "collapse");
-  Render();
+  erase(id, "collapse");
+  render();
 }
 
-window.OutputFront = function() {
+window.outputText = function() {
     const result = [];
     const mapId = new Map();
     mapId.set(0, 0);
@@ -933,9 +933,9 @@ window.updateListener = function() {
             e.target.style.zIndex = "auto";
             if (e.target.textContent === "") {
                 const id = Number(e.target.id.slice(1));
-                Delete(id);
+                erase(id);
             } else {
-                Render();
+                render();
             }
         }
     }, { passive: true });
@@ -955,11 +955,11 @@ window.updateListener = function() {
 resetValues();
 updateElement();
 updateListener();
-Background();
-InputFront();
+background();
+inputText();
 requestAnimationFrame(() => {
-    Render();
-    Align();
+    render();
+    align();
 });
 
 </script>
