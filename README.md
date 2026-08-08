@@ -7,3 +7,4 @@ The project is inspired by Anki's Occlusion note type, adapting its concepts to 
 The implementation is built entirely with HTML and JavaScript, with no external dependencies. Everything runs inside the note type itself, making it lightweight, portable, and easy to customize.
 
 
+![image alt](https://github.com/Lanv-Dev/Anki-MindMap/blob/fb72c1ab583fef8c663274a28c2c36da161ea282/Image/image%201.jpg)
