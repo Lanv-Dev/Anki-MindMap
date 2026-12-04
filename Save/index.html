@@ -25,6 +25,7 @@
    }
    #s:focus-within {
        height: calc(100vh - 38px);
+       top: 38px;
    }
    #c {
        position: relative;
@@ -59,7 +60,7 @@
    #m {
        display: none;
        position: absolute;
-       bottom: 0;
+       top: 0;
        left: 0;
        z-index: 2;
        width: 100vw;
@@ -73,6 +74,7 @@
        width: 38px;
        height: inherit;
        padding: 0;
+       margin: 0;
        border: transparent;
        color: currentColor;
        background-color: transparent;
@@ -93,27 +95,28 @@
 
 <body>
     <div id="m">
-        <button class="b1" onclick="Cloze('new')" style="left: 0px;">[.+]</button>
-        <button class="b1" onclick="Cloze()" style="left: 38px;">[...]</button>
-        <button class="b1" onclick="Move(varF)" style="left: 76px;">⬆</button>
-        <button class="b1" onclick="Move(varF, 'down')" style="left: 114px;">⬇</button>
-        <button class="b1" onclick="Move(varLF, 'move', varF)" style="left: 152px;">M</button>
-        <button class="b1" onclick="InputMarkDown(varF)" style="left: 190px;">#</button>
-        <button class="b1" onclick="Add(varF, 'below')" style="right: 38px; border-left: 1px solid gray;">➣</button>
-        <button class="b1" onclick="Add(varF)" style="right: 0;">➤</button>
+        <button class="b1" onclick="cloze('new')" style="left: 0px;">[.+]</button>
+        <button class="b1" onclick="cloze()" style="left: 38px;">[...]</button>
+        <button class="b1" onclick="move(varF)" style="left: 76px;">⬆</button>
+        <button class="b1" onclick="move(varF, 'down')" style="left: 114px;">⬇</button>
+        <button class="b1" onclick="move(varLF, 'move', varF)" style="left: 152px;">M</button>
+        <button class="b1" onclick="inputMarkDown(varF)" style="left: 190px;">#</button>
+        <button class="b1" onclick="add(varF, 'below')" style="right: 38px; border-left: 1px solid gray;">➣</button>
+        <button class="b1" onclick="add(varF)" style="right: 0;">➤</button>
     </div>
-<button class="b" onclick="OutputFront()" style="position: absolute; z-index: 2; top: 2px; right: 2px;">save</button>
-<div id="front" style="display:none;">
+<button class="b" id="save" onclick="outputText()" style="position: absolute; z-index: 2; top: 2px; right: 2px;">save</button>
+<div id="text" style="display:none;">
 Neuro@%Gastro@%Diagnóstico@1%Síndrome@1%Tônus@3%Trofismo@3%Extrapiramidal@4%Neurônio Motor@4%Motora@4%1
 </div>
 <div id="s">
     <div id="c"></div>
 </div>
 
-<script id="script1">
-const domS = document.getElementById("s"); // Element that has scroll
-const domC = document.getElementById("c"); // Container with nodes
-const domM = document.getElementById("m"); // Bottom menu
+<script>
+if (!window.start) {
+window.start = true;
+window.varF = undefined; // Focused node number
+window.varLF = undefined; // Number of the penultimate focused node
 // In the Map objects, the ID numbers are stored without the 'n' prefix
 const mapF = new Map(); // fathers map
 const mapC = new Map(); // Children map
@@ -124,18 +127,37 @@ const mapY = new Map(); // Y coordinates
 const varT = 25; // Transverse spacing
 const varV = 20; // Vertical spacing
 const varC = 20; // This defines the control point of the cubic curve
+let eleS = document.getElementById("s"); // Element that has scroll
+let eleC = document.getElementById("c"); // Container with nodes
+let eleM = document.getElementById("m"); // Bottom menu
+let eleB = document.getElementById("save"); // Save bottom
 let varB; // Indicates if the mind map is bidirectional
 let varN = 0; // Number of the last created node
-let varF; // Focused node number
-let varLF; // Number of the penultimate focused node
 let varCard; // current card number
 let varCardMax = 0; // last card number
 let translateX = 0;
 let translateY = 0;
 let scale = 1;
 
-function Background() {
-    let node = domS.parentElement;
+window.resetValues = function() {
+    varF = undefined;
+    varLF = undefined;
+    varCard = undefined;
+    varCardMax = 0;
+    translateX = 0;
+    translateY = 0;
+    scale = 1;
+}
+
+window.updateElement = function() {
+    eleS = document.getElementById("s");
+    eleC = document.getElementById("c");
+    eleM = document.getElementById("m");
+    eleB = document.getElementById("save");
+}
+
+window.background = function() {
+    let node = eleS.parentElement;
     let color = null;
     while (node) {
         const style = globalThis.getComputedStyle(node).backgroundColor;
@@ -151,8 +173,12 @@ function Background() {
     document.body.prepend(el);
 }
 
-function InputFront() {
-    const rawText = document.getElementById("front").innerHTML.trim().replace(/<br>/g, "\n");
+window.inputText = function() {
+    
+    mapF.clear();
+    mapC.clear();
+    varN = 0;
+    const rawText = document.getElementById("text").innerHTML.trim().replace(/<br>/g, "\n");
     const parts = rawText.split(/(?<=@(?:\d+)?%)/);
     if (parts.length > 1) {
         varB = Number(parts.pop());
@@ -171,7 +197,7 @@ function InputFront() {
         div.className = "n";
         div.innerHTML = text;
         div.contentEditable = "true";
-        domC.appendChild(div);
+        eleC.appendChild(div);
         mapF.set(varN, parent);
         if (!mapC.has(parent)) {
             mapC.set(parent, []);
@@ -183,7 +209,7 @@ function InputFront() {
     }
 }
 
-function Render() {
+window.render = function() {
     
     mapH.clear();
     mapW.clear();
@@ -402,7 +428,7 @@ function Render() {
     if (mapC.get(0).length > 0) {
         const lastMain = mapC.get(0)[mapC.get(0).length - 1];
         const containerH = mapY.get(lastMain) + (mapH.get(lastMain) + mapS.get(lastMain)) / 2;
-        domC.style.height = containerH + "px";
+        eleC.style.height = containerH + "px";
     }
     
     // Aqui tem um problema: arrW só considera os nós secundários, logo se não há nós secundários, então o tamanho é 0
@@ -412,7 +438,7 @@ function Render() {
                 maxW = v;
             }
         }
-    domC.style.width = maxW + "px";
+    eleC.style.width = maxW + "px";
     
     // find lines and borders
     function segPath(f, c, mode) {
@@ -445,7 +471,7 @@ function Render() {
     const svgNS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(svgNS, "svg");
     svg.setAttribute("id", "lines");
-    domC.appendChild(svg);
+    eleC.appendChild(svg);
     
     for (let i = 0; i < mapC.get(0).length; i++) {
         const m = mapC.get(0)[i];
@@ -489,10 +515,10 @@ function Render() {
 }
 
 function updateTransform() {
-    domC.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+    eleC.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
 }
 
-function Align() {
+window.align = function() {
     const clozeEls = document.getElementsByClassName("cloze");
     const vW = globalThis.innerWidth;
     const vH = globalThis.innerHeight;
@@ -520,7 +546,7 @@ function Align() {
     }
 }
 
-function Add(id, type = "child") {
+window.add = function(id, type = "child") {
   if (!mapF.has(id)) return;
   const div = document.createElement("div");
   varN++;
@@ -549,13 +575,13 @@ function Add(id, type = "child") {
           mapC.set(varN, [id]);
       }
   }
-  domC.appendChild(div);
-  Render();
+  eleC.appendChild(div);
+  render();
   div.focus();
   window.getSelection().selectAllChildren(div);
 }
 
-function Delete(id, type = "all") {
+window.erase = function(id, type = "all") {
     const parentId = mapF.get(id);
     const siblings = mapC.get(parentId);
     const idx = siblings.indexOf(id);
@@ -584,10 +610,10 @@ function Delete(id, type = "all") {
         mapF.delete(id);
         mapC.delete(id);
     }
-    Render();
+    render();
 }
 
-function Move(id1, type = "up", id2) {
+window.move = function(id1, type = "up", id2) {
     if (!mapF.has(id1)) return;
     const f = mapF.get(id1);
     const b = mapC.get(f); //brothers
@@ -618,11 +644,11 @@ function Move(id1, type = "up", id2) {
             b.splice(i + 1, 0, id1);
         }
     }
-    Render();
+    render();
     document.getElementById("n" + id1).focus();
 }
 
-function Cloze(type) {
+window.cloze = function(type) {
     const sel = window.getSelection();
     if (!sel.rangeCount) return;
     if (!varCard) {
@@ -720,7 +746,7 @@ function Cloze(type) {
     }
 }
 
-function InputMarkDown(id) {
+window.inputMarkDown = function(id) {
   if (!mapF.has(id)) return;
   const parts = document.getElementById("n" + id).innerText.trim().split("\n");
   const mapLI = new Map(); //Level id
@@ -742,13 +768,13 @@ function InputMarkDown(id) {
     mapF.set(varN, f);
     mapC.get(f).push(varN);
     mapC.set(varN, []);
-    domC.appendChild(div);
+    eleC.appendChild(div);
   }
-  Delete(id, "collapse");
-  Render();
+  erase(id, "collapse");
+  render();
 }
 
-function OutputFront() {
+window.outputText = function() {
     const result = [];
     const mapId = new Map();
     mapId.set(0, 0);
@@ -784,13 +810,6 @@ function OutputFront() {
     navigator.clipboard.writeText(final);
 }
 
-Background();
-InputFront();
-requestAnimationFrame(() => {
-    Render();
-    Align();
-});
-
 let varP1 = null; // id of the first pointer
 let varP2 = null; // id of the second pointer
 let varPN = 0; // Number of pointers
@@ -820,11 +839,6 @@ document.addEventListener("pointerdown", (e) => {
         varY0 = null;
     }
 }, { passive: true});
-
-// Do not allow focusing the menu
-domM.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-}, { passive: false, capture: true });
 
 // Artificial pan and zoom
 document.addEventListener("pointermove", (e) => {
@@ -890,43 +904,64 @@ function pointerRelease(e) {
 document.addEventListener("pointerup", pointerRelease, { passive: true });
 document.addEventListener("pointercancel", pointerRelease, { passive: true });
 
-// fix div enter
-domC.addEventListener("beforeinput", (e) => {
-    if (e.inputType === "insertParagraph") {
-        e.preventDefault(); 
-        //This is old, but I have a plan B.
-        document.execCommand("insertLineBreak");
-    }
-}, { passive: false });
-domC.addEventListener("focusin", (e) => {
-    if (e.target.className === "n") {
-        domM.style.display = "initial";
-        e.target.style.zIndex = 1;
-        varLF = varF;
-        varF = Number(e.target.id.slice(1));
-    }
-}, { passive: true });
-domC.addEventListener("focusout", (e) => {
-    if (e.target.className === "n") {
-        domM.style.display = "none";
-        e.target.style.zIndex = "auto";
-        if (e.target.textContent === "") {
-            const id = Number(e.target.id.slice(1));
-            Delete(id);
-        } else {
-            Render();
+window.updateListener = function() {
+    // Do not allow focusing the menu
+    eleM.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+    }, { passive: false, capture: true });
+    
+    // fix div enter, this is old, but I have a plan B.
+    eleC.addEventListener("beforeinput", (e) => {
+        if (e.inputType === "insertParagraph") {
+            e.preventDefault();
+            document.execCommand("insertLineBreak");
         }
-    }
-}, { passive: true });
+    }, { passive: false });
+    eleC.addEventListener("focusin", (e) => {
+        if (e.target.className === "n") {
+            eleM.style.display = "initial";
+            eleB.style.display = "none";
+            e.target.style.zIndex = 1;
+            varLF = varF;
+            varF = Number(e.target.id.slice(1));
+        }
+    }, { passive: true });
+    eleC.addEventListener("focusout", (e) => {
+        if (e.target.className === "n") {
+            eleM.style.display = "none";
+            eleB.style.display = "initial";
+            e.target.style.zIndex = "auto";
+            if (e.target.textContent === "") {
+                const id = Number(e.target.id.slice(1));
+                erase(id);
+            } else {
+                render();
+            }
+        }
+    }, { passive: true });
+    
+    // Convert automatic scroll from focus into translate
+    eleS.addEventListener("scroll", (e) => {
+        translateX -= eleS.scrollLeft;
+        translateY -= eleS.scrollTop;
+        updateTransform();
+        eleS.scrollLeft = 0;
+        eleS.scrollTop = 0;
+    }, { passive: true });
+    
+}
+}
 
-// Convert automatic scroll from focus into translate
-domS.addEventListener("scroll", (e) => {
-    translateX -= domS.scrollLeft;
-    translateY -= domS.scrollTop;
-    updateTransform();
-    domS.scrollLeft = 0;
-    domS.scrollTop = 0;
-}, { passive: true });
+resetValues();
+updateElement();
+updateListener();
+background();
+inputText();
+requestAnimationFrame(() => {
+    render();
+    align();
+});
+
 </script>
 </body>
 </html>

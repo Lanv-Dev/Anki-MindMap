@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+
+<body>
+  
+</body>
+
+<script>
+
+
+
+window.table = function(id, type) {
+  if (!mapF.has(id)) return;
+  // Caso 1: o nó já está em modo tabela
+  
+  const idx = arrT.indexOf(id);
+  if (idx !== -1) {
+    arrT.splice(idx, 1);
+    render();
+    return;
+  }
+  
+  if (!type) {
+    
+    // Caso 2: verificar os ancestrais
+    let f = mapF.get(id);
+    while (f !== 0) {
+      const idx = arrT.indexOf(f);
+      
+      if (idx !== -1) {
+        arrT.splice(idx, 1);
+        render();
+        return;
+      }
+      f = mapF.get(f);
+    }
+    
+    // Adicionar o nó ao modo tabela
+    arrT.push(id);
+  }
+  
+  // Remover todos os descendentes que estejam em arrT
+  const queue = [...mapC.get(id)];
+  while (queue.length > 0) {
+    const current = queue.shift();
+    const idx = arrT.indexOf(current);
+    if (idx !== -1) {
+      arrT.splice(idx, 1);
+    }
+    queue.push(...mapC.get(current));
+  }
+  if(!type) {
+    render();
+  }
+}
+
+Se o nó já estiver em arrT, remove-o e encerra.
+Se algum ancestral estiver em arrT, remove somente esse ancestral e encerra.
+Caso contrário, adiciona o nó em arrT e remove todos os seus descendentes que também estiverem armazenados nela.
+
+
+</script>
+
+</html>

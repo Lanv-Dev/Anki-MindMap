@@ -1,0 +1,92 @@
+<div id="c" contenteditable="true">Um <span class="cloze" data-ordinal="1">exemplo</span> bem</div>
+
+<button onclick="editCloze()" >ediar </button>
+<button onclick="navigator.clipboard.writeText(document.getElementById('c').innerHTML)">
+  Copiar
+</button>
+<button onclick="cloze()" >Cloze</button>
+<button onclick="cloze('new')" >Cloze new</button>
+
+<div style="display: none;">
+Um {{c1::exemplo}} bem
+Um {{c1::exemplo}} bem}} grande
+Um {{c2::exemplo {{c1::bem}} grande}} de}} texto
+Um {{c1::exemplo {{c2::bem {{c3::grande}} de}} texto}} aqui
+Um }}exemplo
+Um {{c1::exemplo
+
+Um <span class="cloze" data-ordinal="1">exemplo</span> bem
+Um <span class="cloze-inactive" data-ordinal="2">exemplo</span> bem
+  
+  
+</div>
+
+<script>
+let front = true; //talvez futuramente para devolver um span já ocluido
+let varCard = 1;
+let varCardMax = 2;
+let clozeState = false; // terá que ser resetado
+let eleC = document.getElementById("c");
+
+window.editCloze = function() {
+    clozeState = !clozeState;
+    if (!varCard) {
+        varCard = Number(document.getElementsByClassName("cloze")[0]?.dataset.ordinal);
+        varCardMax = varCard;
+        const clozeInactiveEls = document.getElementsByClassName("cloze-inactive");
+        for (let i = 0; i < clozeInactiveEls.length; i++) {
+            const val = Number(clozeInactiveEls[i].dataset.ordinal);
+            if (val > varCardMax) {
+                varCardMax = val;
+            }
+        }
+    }
+    let text = eleC.innerHTML
+    if (clozeState) {
+        // Substituir clozes com data-cloze
+        text = text.replace(/<span[^>]*data-cloze="([^"]*)"[^>]*data-ordinal="(\d+)"[^<]*/g, 
+        (_, cloze, ord) => `{@%{c${ord}::${cloze}`);
+        // Substituir clozes sem data-cloze
+        text = text.replace(/<span[^>]*data-ordinal="(\d+)"[^>]*>/g, 
+        (_, ord) => `{@%{c${ord}::`);
+        // Escapar o {@%{
+        text = text.replace(/@%/g, "");
+        // Retornar caracteres HTML
+        text = text.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/<br>/g, "\n");
+        text = text.replace(/<\/span>/g, "}}");
+    } else {
+        // Converte cloze em span
+        text = text.replace(/\{\{c(\d+)::/g, 
+        (_,ord) => Number(ord) === varCard ? `<span class="cloze" data-ordinal="${ord}">`:`<span class="cloze-inactive" data-ordinal="${ord}">`); 
+        text = text.replace(/}}/g, "</span>");
+    }
+    eleC.innerHTML = text;
+}
+
+window.cloze = function(type) {
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return;
+    let numero = varCardMax;
+    if (type === "new") {
+        numero = varCardMax + 1;
+        varCardMax = numero;
+    }
+    const range = sel.getRangeAt(0);
+
+    if (sel.isCollapsed) {
+        let text = `{@%{c${numero}::}}`;
+        text = text.replace(/@%/g, "");
+        range.insertNode(document.createTextNode(text));
+    } else {
+        let text = `{@%{c${numero}::${sel.toString()}}}`;
+        text = text.replace(/@%/g, "");
+        range.deleteContents();
+        range.insertNode(document.createTextNode(text));
+    }
+    sel.removeAllRanges();
+}
+
+// 
+// varCloze = !varCloze;
+// front = document.getElementsByClassName("cloze")[0]?.hasAttribute("data-cloze") ?? false;
+</script>
